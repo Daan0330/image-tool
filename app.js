@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const els = {
     fileInput:$("fileInput"),dropzone:$("dropzone"),editor:$("editor"),preview:$("preview"),
-    fileName:$("fileName"),originalMeta:$("originalMeta"),removeBtn:$("removeBtn"),
+    fileName:$("fileName"),originalMeta:$("originalMeta"),removeBtn:$("removeBtn"),selectedFiles:$("selectedFiles"),
     format:$("format"),quality:$("quality"),qualityValue:$("qualityValue"),
     qualitySetting:$("qualitySetting"),resizeEnabled:$("resizeEnabled"),resizeOptions:$("resizeOptions"),
     resizeWidth:$("resizeWidth"),resizeHeight:$("resizeHeight"),keepRatio:$("keepRatio"),fitMode:$("fitMode"),targetEnabled:$("targetEnabled"),
@@ -19,7 +19,7 @@
   function reset(){
     sourceFiles=[];sourceBitmaps.forEach(b=>b.close?.());sourceBitmaps=[];
     if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;clearOutputs();
-    els.fileInput.value="";els.editor.classList.add("hidden");els.status.textContent="";
+    els.fileInput.value="";els.selectedFiles.innerHTML="";els.editor.classList.add("hidden");els.status.textContent="";
   }
   async function loadFiles(fileList){
     const files=Array.from(fileList||[]);
@@ -108,7 +108,16 @@
   els.format.addEventListener("change",()=>{const png=els.format.value==="image/png";els.qualitySetting.classList.toggle("hidden",png);if(png){els.targetEnabled.checked=false;els.targetInputWrap.classList.add("hidden");}});
   els.targetEnabled.addEventListener("change",()=>{els.targetInputWrap.classList.toggle("hidden",!els.targetEnabled.checked);if(els.targetEnabled.checked&&els.format.value==="image/png"){els.format.value="image/webp";els.qualitySetting.classList.remove("hidden");}});
   els.compressBtn.addEventListener("click",compress);
-  els.downloadAllBtn.addEventListener("click",()=>{outputs.forEach((o,i)=>{const a=document.createElement("a");a.href=o.url;a.download=o.name;document.body.appendChild(a);setTimeout(()=>{a.click();a.remove();},i*250);});});
+  els.downloadAllBtn.addEventListener("click",async()=>{
+    if(!outputs.length)return;
+    els.downloadAllBtn.disabled=true;els.downloadAllBtn.textContent="正在打包 ZIP…";
+    try{
+      const zip=await makeZip(outputs),url=URL.createObjectURL(zip),a=document.createElement("a");
+      a.href=url;a.download="image-toolbox-results.zip";document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }catch(e){els.status.textContent="打包失敗："+(e.message||"請稍後再試。");}
+    finally{els.downloadAllBtn.disabled=false;els.downloadAllBtn.textContent="下載全部圖片（ZIP）";}
+  });
   ["dragenter","dragover"].forEach(evt=>els.dropzone.addEventListener(evt,e=>{e.preventDefault();els.dropzone.classList.add("drag");}));
   ["dragleave","drop"].forEach(evt=>els.dropzone.addEventListener(evt,e=>{e.preventDefault();els.dropzone.classList.remove("drag");}));
   els.dropzone.addEventListener("drop",e=>loadFiles(e.dataTransfer.files));
