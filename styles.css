@@ -6,3 +6,16 @@
 .dimension-fields input{width:100%;min-width:0;background:#0b1525;color:#e5e7eb;border:1px solid #34445e;border-radius:9px;padding:10px;font:inherit;font-size:13px}
 .check-line{display:flex;align-items:center;gap:8px;margin-top:13px;color:#aab6ca;font-size:11px}
 .check-line input{accent-color:#929fff;width:15px;height:15px}
+
+/* Pixel dimension controls: match the rest of the dark settings UI */
+.resize-setting{margin:20px 0 0;padding:16px;background:#0d1728;border:1px solid #34445e;border-radius:12px}
+.resize-options{margin:16px 0 2px 45px}
+.dimension-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dimension-fields label{display:flex;flex-direction:column;gap:7px;color:#aab6ca;font-size:12px;font-weight:600}
+.dimension-fields input{appearance:textfield;width:100%;min-width:0;height:44px;background:#111b2d;color:#f8fafc;border:1px solid #465875;border-radius:9px;padding:0 12px;font:inherit;font-size:14px;font-weight:600;letter-spacing:.2px;transition:border-color .15s,box-shadow .15s}
+.dimension-fields input::-webkit-inner-spin-button,.dimension-fields input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.dimension-fields input:focus{outline:none;border-color:#929fff;box-shadow:0 0 0 3px #8998ff22}
+.dimension-fields input::placeholder{color:#64748b;font-weight:400}
+.check-line{display:flex;align-items:center;gap:9px;margin-top:14px;color:#aab6ca;font-size:12px;cursor:pointer}
+.check-line input{accent-color:#929fff;width:16px;height:16px;margin:0}
+@media(max-width:520px){.resize-options{margin-left:0}.dimension-fields{gap:9px}}
