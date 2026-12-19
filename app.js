@@ -5,9 +5,9 @@
     fileInput:$("fileInput"),dropzone:$("dropzone"),editor:$("editor"),preview:$("preview"),
     fileName:$("fileName"),originalMeta:$("originalMeta"),removeBtn:$("removeBtn"),
     format:$("format"),quality:$("quality"),qualityValue:$("qualityValue"),
-    qualitySetting:$("qualitySetting"),targetEnabled:$("targetEnabled"),
+    qualitySetting:$("qualitySetting"),resizeEnabled:$("resizeEnabled"),resizeOptions:$("resizeOptions"),resizeWidth:$("resizeWidth"),resizeHeight:$("resizeHeight"),keepRatio:$("keepRatio"),onlyShrink:$("onlyShrink"),targetEnabled:$("targetEnabled"),
     targetInputWrap:$("targetInputWrap"),targetKB:$("targetKB"),resizeEnabled:$("resizeEnabled"),
-    compressBtn:$("compressBtn"),status:$("status"),result:$("result"),
+    compressBtn:$("compressBtn"),targetResizeEnabled:$("targetResizeEnabled"),status:$("status"),result:$("result"),
     beforeSize:$("beforeSize"),afterSize:$("afterSize"),savedSize:$("savedSize"),
     resultDetail:$("resultDetail"),downloadBtn:$("downloadBtn")
   };
@@ -40,7 +40,7 @@
       previewURL=URL.createObjectURL(file);
       els.preview.src=previewURL;
       els.fileName.textContent=file.name;
-      els.originalMeta.textContent=`${dimensions(sourceBitmap.width,sourceBitmap.height)} · ${formatBytes(file.size)}`;
+      els.originalMeta.textContent=`${dimensions(sourceBitmap.width,sourceBitmap.height)} · ${formatBytes(file.size)}`;\n      els.resizeWidth.value=sourceBitmap.width; els.resizeHeight.value=sourceBitmap.height;
       els.editor.classList.remove("hidden");
       els.status.textContent="";
     } catch(e) { alert("無法讀取這張圖片，請確認檔案未損毀或改用 JPG、PNG、WebP。"); }
@@ -48,28 +48,56 @@
   function canvasBlob(canvas,type,quality){
     return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("圖片輸出失敗")),type,quality));
   }
-  function makeCanvas(bitmap,scale){
+  function makeCanvas(bitmap,width,height){
     const canvas=document.createElement("canvas");
-    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
-    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    canvas.width=Math.max(1,Math.round(width));
+    canvas.height=Math.max(1,Math.round(height));
     const ctx=canvas.getContext("2d",{alpha:true});
     if(els.format.value==="image/jpeg"){ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);}
     ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
     return canvas;
   }
-  async function encode(scale,quality){
-    const canvas=makeCanvas(sourceBitmap,scale);
+  async function encode(width,height,quality){
+    const canvas=makeCanvas(sourceBitmap,width,height);
     const blob=await canvasBlob(canvas,els.format.value,quality);
     return {blob,width:canvas.width,height:canvas.height};
   }
-  async function findBestAtScale(scale,target){
+  async function findBestAtScale(width,height,target){
     let lo=0.1,hi=1,best=null;
     for(let i=0;i<9;i++){
-      const q=(lo+hi)/2, candidate=await encode(scale,q);
+      const q=(lo+hi)/2, candidate=await encode(width,height,q);
       if(candidate.blob.size<=target){best=candidate;lo=q;} else hi=q;
     }
-    if(!best) best=await encode(scale,0.1);
+    if(!best) best=await encode(width,height,0.1);
     return best;
+  }
+  function getOutputDimensions(){
+    const originalW=sourceBitmap.width, originalH=sourceBitmap.height;
+    if(!els.resizeEnabled.checked) return {width:originalW,height:originalH};
+    let width=Math.max(1,Math.round(Number(els.resizeWidth.value)||originalW));
+    let height=Math.max(1,Math.round(Number(els.resizeHeight.value)||originalH));
+    if(els.keepRatio.checked){
+      const ratio=originalW/originalH;
+      // Width is the controlling value; height is recalculated from the original ratio.
+      height=Math.max(1,Math.round(width/ratio));
+      els.resizeHeight.value=height;
+    }
+    if(els.onlyShrink.checked){
+      const scale=Math.min(1,width/originalW,height/originalH);
+      width=Math.max(1,Math.round(originalW*scale));
+      height=Math.max(1,Math.round(originalH*scale));
+    }
+    return {width,height};
+  }
+  function syncDimensionFromWidth(){
+    if(!sourceBitmap || !els.keepRatio.checked) return;
+    const width=Math.max(1,Number(els.resizeWidth.value)||sourceBitmap.width);
+    els.resizeHeight.value=Math.max(1,Math.round(width*sourceBitmap.height/sourceBitmap.width));
+  }
+  function syncDimensionFromHeight(){
+    if(!sourceBitmap || !els.keepRatio.checked) return;
+    const height=Math.max(1,Number(els.resizeHeight.value)||sourceBitmap.height);
+    els.resizeWidth.value=Math.max(1,Math.round(height*sourceBitmap.width/sourceBitmap.height));
   }
   async function compress(){
     if(!sourceFile || !sourceBitmap) return;
@@ -79,18 +107,19 @@
       const targetMode=els.targetEnabled.checked && type!=="image/png";
       const target=Math.max(1,Number(els.targetKB.value)||500)*1024;
       const quality=Number(els.quality.value)/100;
+      const dimensions=getOutputDimensions();
       let result;
       if(targetMode){
-        result=await findBestAtScale(1,target);
-        if(result.blob.size>target && els.resizeEnabled.checked){
+        result=await findBestAtScale(dimensions.width,dimensions.height,target);
+        if(result.blob.size>target && els.targetResizeEnabled.checked){
           let scale=0.9;
           while(scale>=0.2){
-            result=await findBestAtScale(scale,target);
+            result=await findBestAtScale(Math.max(1,Math.round(dimensions.width*scale)),Math.max(1,Math.round(dimensions.height*scale)),target);
             if(result.blob.size<=target) break;
             scale-=0.1;
           }
         }
-      } else result=await encode(1,type==="image/png"?undefined:quality);
+      } else result=await encode(dimensions.width,dimensions.height,type==="image/png"?undefined:quality);
       outputBlob=result.blob;
       outputURL=URL.createObjectURL(outputBlob);
       const ext=outputBlob.type==="image/jpeg"?"jpg":outputBlob.type==="image/png"?"png":"webp";
@@ -110,6 +139,16 @@
   els.fileInput.addEventListener("change",e=>loadFile(e.target.files[0]));
   els.removeBtn.addEventListener("click",reset);
   els.quality.addEventListener("input",()=>els.qualityValue.textContent=`${els.quality.value}%`);
+  els.resizeEnabled.addEventListener("change",()=>{
+    els.resizeOptions.classList.toggle("hidden",!els.resizeEnabled.checked);
+    if(els.resizeEnabled.checked && sourceBitmap){
+      els.resizeWidth.value=sourceBitmap.width;
+      els.resizeHeight.value=sourceBitmap.height;
+    }
+  });
+  els.resizeWidth.addEventListener("input",syncDimensionFromWidth);
+  els.resizeHeight.addEventListener("input",syncDimensionFromHeight);
+  els.keepRatio.addEventListener("change",()=>{if(els.keepRatio.checked)syncDimensionFromWidth();});
   els.format.addEventListener("change",()=>{
     const png=els.format.value==="image/png";
     els.qualitySetting.classList.toggle("hidden",png);
