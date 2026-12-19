@@ -5,8 +5,8 @@
     fileInput:$("fileInput"),dropzone:$("dropzone"),editor:$("editor"),preview:$("preview"),
     fileName:$("fileName"),originalMeta:$("originalMeta"),removeBtn:$("removeBtn"),
     format:$("format"),quality:$("quality"),qualityValue:$("qualityValue"),
-    qualitySetting:$("qualitySetting"),resizeEnabled:$("resizeEnabled"),resizeOptions:$("resizeOptions"),resizeWidth:$("resizeWidth"),resizeHeight:$("resizeHeight"),keepRatio:$("keepRatio"),onlyShrink:$("onlyShrink"),targetEnabled:$("targetEnabled"),
-    targetInputWrap:$("targetInputWrap"),targetKB:$("targetKB"),resizeEnabled:$("resizeEnabled"),
+    qualitySetting:$("qualitySetting"),resizeEnabled:$("resizeEnabled"),resizeOptions:$("resizeOptions"),resizeWidth:$("resizeWidth"),resizeHeight:$("resizeHeight"),keepRatio:$("keepRatio"),onlyShrink:$("onlyShrink"),fitMode:$("fitMode"),targetEnabled:$("targetEnabled"),
+    targetInputWrap:$("targetInputWrap"),targetKB:$("targetKB"),
     compressBtn:$("compressBtn"),targetResizeEnabled:$("targetResizeEnabled"),status:$("status"),result:$("result"),
     beforeSize:$("beforeSize"),afterSize:$("afterSize"),savedSize:$("savedSize"),
     resultDetail:$("resultDetail"),downloadBtn:$("downloadBtn")
@@ -54,8 +54,16 @@
     canvas.width=Math.max(1,Math.round(width));
     canvas.height=Math.max(1,Math.round(height));
     const ctx=canvas.getContext("2d",{alpha:true});
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality="high";
     if(els.format.value==="image/jpeg"){ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);}
-    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    const cw=canvas.width, ch=canvas.height, sw=bitmap.width, sh=bitmap.height, mode=els.fitMode.value;
+    if(mode==="cover"||mode==="contain"){
+      // cover: scale to fill and crop the overflow; contain: scale to fit and leave empty margins.
+      const s=mode==="cover"?Math.max(cw/sw,ch/sh):Math.min(cw/sw,ch/sh);
+      const dw=sw*s, dh=sh*s;
+      ctx.drawImage(bitmap,(cw-dw)/2,(ch-dh)/2,dw,dh);
+    } else ctx.drawImage(bitmap,0,0,cw,ch);
     return canvas;
   }
   async function encode(width,height,quality){
@@ -99,6 +107,13 @@
     const height=Math.max(1,Number(els.resizeHeight.value)||sourceBitmap.height);
     els.resizeWidth.value=Math.max(1,Math.round(height*sourceBitmap.width/sourceBitmap.height));
   }
+  // When an exact pixel size is requested, never shrink the image further to hit a KB target.
+  function syncShrinkOption(){
+    const fixed=els.resizeEnabled.checked;
+    const line=els.targetResizeEnabled.closest("label");
+    if(line) line.classList.toggle("hidden",fixed);
+    els.targetResizeEnabled.checked=!fixed;
+  }
   async function compress(){
     if(!sourceFile || !sourceBitmap) return;
     clearOutput(); els.compressBtn.disabled=true; els.status.textContent="正在本機處理圖片…";
@@ -111,7 +126,7 @@
       let result;
       if(targetMode){
         result=await findBestAtScale(outDim.width,outDim.height,target);
-        if(result.blob.size>target && els.targetResizeEnabled.checked){
+        if(result.blob.size>target && els.targetResizeEnabled.checked && !els.resizeEnabled.checked){
           let scale=0.9;
           while(scale>=0.2){
             result=await findBestAtScale(Math.max(1,Math.round(outDim.width*scale)),Math.max(1,Math.round(outDim.height*scale)),target);
@@ -141,10 +156,11 @@
   els.quality.addEventListener("input",()=>els.qualityValue.textContent=`${els.quality.value}%`);
   els.resizeEnabled.addEventListener("change",()=>{
     els.resizeOptions.classList.toggle("hidden",!els.resizeEnabled.checked);
-    if(els.resizeEnabled.checked && sourceBitmap){
+    if(els.resizeEnabled.checked && sourceBitmap && (!els.resizeWidth.value || !els.resizeHeight.value)){
       els.resizeWidth.value=sourceBitmap.width;
       els.resizeHeight.value=sourceBitmap.height;
     }
+    syncShrinkOption();
   });
   els.resizeWidth.addEventListener("input",syncDimensionFromWidth);
   els.resizeHeight.addEventListener("input",syncDimensionFromHeight);
@@ -165,4 +181,5 @@
   ["dragleave","drop"].forEach(evt=>els.dropzone.addEventListener(evt,e=>{e.preventDefault();els.dropzone.classList.remove("drag");}));
   els.dropzone.addEventListener("drop",e=>loadFile(e.dataTransfer.files[0]));
   window.addEventListener("beforeunload",()=>{if(previewURL)URL.revokeObjectURL(previewURL);if(outputURL)URL.revokeObjectURL(outputURL);});
+  syncShrinkOption();
 })();
