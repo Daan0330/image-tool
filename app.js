@@ -108,7 +108,7 @@
     }
     return (crc^0xffffffff)>>>0;
   }
-  async function makeZip(items){
+  window.makeZip = async function makeZip(items){
     if(!Array.isArray(items)||!items.length)throw new Error("沒有可打包的圖片。");
     const encoder=new TextEncoder(),localParts=[],centralParts=[];
     let offset=0;
@@ -154,7 +154,7 @@
     if(!outputs.length)return;
     els.downloadAllBtn.disabled=true;els.downloadAllBtn.textContent="正在打包 ZIP…";
     try{
-      const zip=await makeZip(outputs),url=URL.createObjectURL(zip),a=document.createElement("a");
+      const zip=await window.makeZip(outputs),url=URL.createObjectURL(zip),a=document.createElement("a");
       a.href=url;a.download="image-toolbox-results.zip";document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch(e){els.status.textContent="打包失敗："+(e.message||"請稍後再試。");}
