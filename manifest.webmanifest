@@ -1,0 +1,10 @@
+{
+  "name": "Image Toolbox",
+  "short_name": "Image Tool",
+  "description": "在裝置本機處理圖片的隱私優先工具",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#111827"
+}
