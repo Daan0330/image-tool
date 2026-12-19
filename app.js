@@ -99,6 +99,48 @@
     }catch(e){els.status.textContent="處理失敗："+(e.message||"請改用較小的圖片再試一次。");}
     finally{els.compressBtn.disabled=false;}
   }
+  // Build a dependency-free ZIP archive using uncompressed entries.
+  function crc32(bytes){
+    let crc=0xffffffff;
+    for(let i=0;i<bytes.length;i++){
+      crc^=bytes[i];
+      for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    return (crc^0xffffffff)>>>0;
+  }
+  async function makeZip(items){
+    if(!Array.isArray(items)||!items.length)throw new Error("沒有可打包的圖片。");
+    const encoder=new TextEncoder(),localParts=[],centralParts=[];
+    let offset=0;
+    const usedNames=new Map();
+    const u16=(view,pos,value)=>view.setUint16(pos,value,true);
+    const u32=(view,pos,value)=>view.setUint32(pos,value>>>0,true);
+    for(const item of items){
+      const bytes=new Uint8Array(await item.blob.arrayBuffer());
+      const base=item.name||"image";
+      const count=(usedNames.get(base)||0)+1;usedNames.set(base,count);
+      const dot=base.lastIndexOf("."),name=count===1?base:(dot>0?base.slice(0,dot)+"-"+count+base.slice(dot):base+"-"+count);
+      const nameBytes=encoder.encode(name),crc=crc32(bytes);
+      if(nameBytes.length>65535)throw new Error("檔名過長，無法打包。");
+      const local=new Uint8Array(30+nameBytes.length),lv=new DataView(local.buffer);
+      u32(lv,0,0x04034b50);u16(lv,4,20);u16(lv,6,0x0800);u16(lv,8,0);
+      u16(lv,10,0);u16(lv,12,0);u32(lv,14,crc);u32(lv,18,bytes.length);u32(lv,22,bytes.length);
+      u16(lv,26,nameBytes.length);u16(lv,28,0);local.set(nameBytes,30);
+      localParts.push(local,bytes);
+      const central=new Uint8Array(46+nameBytes.length),cv=new DataView(central.buffer);
+      u32(cv,0,0x02014b50);u16(cv,4,20);u16(cv,6,20);u16(cv,8,0x0800);u16(cv,10,0);
+      u16(cv,12,0);u16(cv,14,0);u32(cv,16,crc);u32(cv,20,bytes.length);u32(cv,24,bytes.length);
+      u16(cv,28,nameBytes.length);u16(cv,30,0);u16(cv,32,0);u16(cv,34,0);u16(cv,36,0);u32(cv,38,0);u32(cv,42,offset);
+      central.set(nameBytes,46);centralParts.push(central);
+      offset+=local.length+bytes.length;
+      if(offset>0xffffffff)throw new Error("檔案總大小超過 ZIP 格式支援範圍。");
+    }
+    const centralSize=centralParts.reduce((sum,part)=>sum+part.length,0);
+    const end=new Uint8Array(22),ev=new DataView(end.buffer);
+    u32(ev,0,0x06054b50);u16(ev,4,0);u16(ev,6,0);u16(ev,8,items.length);u16(ev,10,items.length);
+    u32(ev,12,centralSize);u32(ev,16,offset);u16(ev,20,0);
+    return new Blob([...localParts,...centralParts,end],{type:"application/zip"});
+  }
   els.fileInput.addEventListener("change",e=>loadFiles(e.target.files));
   els.removeBtn.addEventListener("click",reset);
   els.quality.addEventListener("input",()=>els.qualityValue.textContent=`${els.quality.value}%`);
