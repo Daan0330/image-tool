@@ -107,19 +107,19 @@
       const targetMode=els.targetEnabled.checked && type!=="image/png";
       const target=Math.max(1,Number(els.targetKB.value)||500)*1024;
       const quality=Number(els.quality.value)/100;
-      const dimensions=getOutputDimensions();
+      const outDim=getOutputDimensions();
       let result;
       if(targetMode){
-        result=await findBestAtScale(dimensions.width,dimensions.height,target);
+        result=await findBestAtScale(outDim.width,outDim.height,target);
         if(result.blob.size>target && els.targetResizeEnabled.checked){
           let scale=0.9;
           while(scale>=0.2){
-            result=await findBestAtScale(Math.max(1,Math.round(dimensions.width*scale)),Math.max(1,Math.round(dimensions.height*scale)),target);
+            result=await findBestAtScale(Math.max(1,Math.round(outDim.width*scale)),Math.max(1,Math.round(outDim.height*scale)),target);
             if(result.blob.size<=target) break;
             scale-=0.1;
           }
         }
-      } else result=await encode(dimensions.width,dimensions.height,type==="image/png"?undefined:quality);
+      } else result=await encode(outDim.width,outDim.height,type==="image/png"?undefined:quality);
       outputBlob=result.blob;
       outputURL=URL.createObjectURL(outputBlob);
       const ext=outputBlob.type==="image/jpeg"?"jpg":outputBlob.type==="image/png"?"png":"webp";
