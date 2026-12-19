@@ -22,3 +22,12 @@
 
 /* Batch image processing */
 #downloadAllBtn{margin-top:10px;font-family:inherit}
+
+/* Selected batch files */
+.selected-files{display:grid;gap:8px;margin:14px 0 4px;max-height:240px;overflow:auto}
+.selected-file-row{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#0d1728;border:1px solid #26364f;border-radius:9px;min-width:0}
+.selected-file-row img{width:42px;height:42px;object-fit:cover;border-radius:6px;background:#1a2638;flex:none}
+.selected-file-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.selected-file-info strong{font-size:12px;color:#e5eaf4;overflow-wrap:anywhere}
+.selected-file-info span{font-size:10px;color:#8998b0}
+#downloadAllBtn:disabled{opacity:.65;cursor:wait}
