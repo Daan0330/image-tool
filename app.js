@@ -40,7 +40,8 @@
       previewURL=URL.createObjectURL(file);
       els.preview.src=previewURL;
       els.fileName.textContent=file.name;
-      els.originalMeta.textContent=`${dimensions(sourceBitmap.width,sourceBitmap.height)} · ${formatBytes(file.size)}`;\n      els.resizeWidth.value=sourceBitmap.width; els.resizeHeight.value=sourceBitmap.height;
+      els.originalMeta.textContent=`${dimensions(sourceBitmap.width,sourceBitmap.height)} · ${formatBytes(file.size)}`;
+      els.resizeWidth.value=sourceBitmap.width; els.resizeHeight.value=sourceBitmap.height;
       els.editor.classList.remove("hidden");
       els.status.textContent="";
     } catch(e) { alert("無法讀取這張圖片，請確認檔案未損毀或改用 JPG、PNG、WebP。"); }
