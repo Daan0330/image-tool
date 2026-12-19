@@ -19,3 +19,6 @@
 .check-line{display:flex;align-items:center;gap:9px;margin-top:14px;color:#aab6ca;font-size:12px;cursor:pointer}
 .check-line input{accent-color:#929fff;width:16px;height:16px;margin:0}
 @media(max-width:520px){.resize-options{margin-left:0}.dimension-fields{gap:9px}}
+
+/* Batch image processing */
+#downloadAllBtn{margin-top:10px;font-family:inherit}
