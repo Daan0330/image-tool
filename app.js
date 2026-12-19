@@ -84,9 +84,8 @@
       els.resizeHeight.value=height;
     }
     if(els.onlyShrink.checked){
-      const scale=Math.min(1,width/originalW,height/originalH);
-      width=Math.max(1,Math.round(originalW*scale));
-      height=Math.max(1,Math.round(originalH*scale));
+      width=Math.min(width,originalW);
+      height=Math.min(height,originalH);
     }
     return {width,height};
   }
